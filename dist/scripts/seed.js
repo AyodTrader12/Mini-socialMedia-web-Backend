@@ -69,7 +69,7 @@ function main() {
         const users = yield userModel_1.user.insertMany(Array.from({ length: USER_COUNT }, (_, i) => {
             const n = String(i + 1).padStart(2, "0");
             return {
-                username: `demo_user_${n}`,
+                userName: `demo_user_${n}`,
                 email: `seed${i + 1}@example.com`,
                 passwordHash,
                 fullName: `${pick(FIRST)} ${pick(LAST)}`,

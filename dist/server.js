@@ -37,7 +37,7 @@ app.use(["/api", "/share"], rateLimiter_1.apiLimiter);
 app.use("/api/users", user_routes_1.default);
 app.use("/api/auth", auth_routes_1.default);
 app.use("/api/admin", admin_routes_1.default);
-app.use("/api/post", post_routes_1.default);
+app.use("/api/posts", post_routes_1.default);
 app.use("/api/share", share_routes_1.default);
 app.use("/api/like", like_routes_1.default);
 app.use("/api/comments", comment_routes_1.default);

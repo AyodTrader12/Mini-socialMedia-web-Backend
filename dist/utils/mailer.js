@@ -11,6 +11,7 @@ if (!env_1.env.EMAIL_FROM ||
 }
 const transporter = nodemailer_1.default.createTransport({
     service: "gmail",
+    port: 465,
     auth: {
         user: process.env.EMAIL_FROM,
         pass: process.env.GOOGLE_KEY,

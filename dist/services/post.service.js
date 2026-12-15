@@ -97,16 +97,22 @@ function getBookmarkedIds(viewerId, postIds) {
     return __awaiter(this, void 0, void 0, function* () {
         if (!viewerId || postIds.length === 0)
             return new Set();
-        const rows = yield bookMark_1.Bookmark.find({ user: viewerId, post: { $in: postIds } }).select("post");
-        return new Set(rows.map((r) => r.post.toString()));
+        const rows = yield bookMark_1.Bookmark.distinct("post", {
+            user: viewerId,
+            post: { $in: postIds },
+        });
+        return new Set(rows.map((postId) => String(postId)));
     });
 }
 function getLikedIds(viewerId, postIds) {
     return __awaiter(this, void 0, void 0, function* () {
         if (!viewerId || postIds.length === 0)
             return new Set();
-        const rows = yield likeModel_1.Like.find({ user: viewerId, post: { $in: postIds } }).select("post");
-        return new Set(rows.map((r) => r.post.toString()));
+        const rows = yield likeModel_1.Like.distinct("post", {
+            user: viewerId,
+            post: { $in: postIds },
+        });
+        return new Set(rows.map((postId) => String(postId)));
     });
 }
 /** Turns post documents into API objects: loads authors and viewer flags in bulk. */

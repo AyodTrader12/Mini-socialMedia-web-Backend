@@ -8,6 +8,7 @@ import { user  } from "../model/userModel";
 import { Bookmark } from "../model/bookMark";
 import {Like } from "../model/likeModel"
 import { Comment } from "../model/commentModel";
+import { Types } from "mongoose";
 export type PostMedia = {
   url: string;
   publicId: string;
@@ -98,18 +99,24 @@ export async function deletePostMedia(media: Pick<PostMedia, "publicId" | "type"
 type PostDoc = InstanceType<typeof Post>;
 
 /** Of these post IDs, which has the viewer saved? */
-async function getBookmarkedIds(viewerId: string | undefined, postIds: unknown[]) {
+async function getBookmarkedIds(viewerId: string | undefined, postIds: Types.ObjectId[]) {
   if (!viewerId || postIds.length === 0) return new Set<string>();
 
-  const rows = await Bookmark.find({ user: viewerId, post: { $in: postIds } }).select("post");
-return new Set(rows.map((r) => r.post.toString()));
+  const rows = await Bookmark.distinct("post", {
+    user: viewerId,
+    post: { $in: postIds },
+  });
+  return new Set(rows.map((postId) => String(postId)));
 }
 
-async function getLikedIds(viewerId: string | undefined, postIds: unknown[]) {
+async function getLikedIds(viewerId: string | undefined, postIds: Types.ObjectId[]) {
   if (!viewerId || postIds.length === 0) return new Set<string>();
 
-  const rows = await Like.find({ user: viewerId, post: { $in: postIds } }).select("post");
-  return new Set(rows.map((r) => r.post.toString()));
+  const rows = await Like.distinct("post", {
+    user: viewerId,
+    post: { $in: postIds },
+  });
+  return new Set(rows.map((postId) => String(postId)));
 }
 
 /** Turns post documents into API objects: loads authors and viewer flags in bulk. */

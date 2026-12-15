@@ -5,6 +5,8 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.env = void 0;
 const zod_1 = __importDefault(require("zod"));
+const dotenv_1 = __importDefault(require("dotenv"));
+dotenv_1.default.config();
 const envSchema = zod_1.default.object({
     NODE_ENV: zod_1.default.enum(["development", "production", "test"]).default("development"),
     PORT: zod_1.default.coerce.number().default(5000),

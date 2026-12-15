@@ -12,4 +12,4 @@ export const updateProfileSchema = z
     message: "Provide at least one field to update",
   });
 
-export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>; 
