@@ -146,7 +146,7 @@ export async function changePassword(req: Request, res: Response) {
 export async function getUserPosts(req: Request, res: Response) {
   const username = String(req.params.username).toLowerCase();
 
-  const foundUser = await user.findOne({ username });
+  const foundUser = await user.findOne({ userName: username });
   if (!foundUser) throw new AppError(404, "User not found");
 
   const result = await getPostsPage({

@@ -153,7 +153,7 @@ function changePassword(req, res) {
 function getUserPosts(req, res) {
     return __awaiter(this, void 0, void 0, function* () {
         const username = String(req.params.username).toLowerCase();
-        const foundUser = yield userModel_1.user.findOne({ username });
+        const foundUser = yield userModel_1.user.findOne({ userName: username });
         if (!foundUser)
             throw new AppError_1.AppError(404, "User not found");
         const result = yield (0, post_service_1.getPostsPage)({
