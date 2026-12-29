@@ -8,6 +8,7 @@ import { CreateCommentInput } from "../validators/comment.validator";
 import { toComment } from "../utils/serializer";
 import { encodeCursor,decodeCursor } from "../utils/cursor";
 import { Comment } from "../model/commentModel";
+import { notifyComment, removeCommentNotification } from "../services/notification.service";
 function parseId(raw: unknown, notFoundMessage: string) {
   const id = String(raw);
   if (!mongoose.isValidObjectId(id)) throw new AppError(404, notFoundMessage);
@@ -75,7 +76,7 @@ export async function createComment(req: Request, res: Response) {
     await comment.deleteOne();
     throw new AppError(404, "Post not found");
   }
-
+     await notifyComment(post.author, author._id, post._id, comment._id);
   res.status(201).json({
     comment: toComment(comment, author),
     commentsCount: post.commentsCount,
@@ -97,7 +98,7 @@ export async function deleteComment(req: Request, res: Response) {
   }
 
   const result = await Comment.deleteOne({ _id: comment._id });
-
+   if (result.deletedCount) await removeCommentNotification(comment._id); 
   // Only decrement if we really removed it, and never go below zero
   let commentsCount = post?.commentsCount ?? 0;
   if (result.deletedCount && post) {

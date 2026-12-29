@@ -12,6 +12,7 @@ import { Post } from "../model/postModel";
 import { removePosts } from "../services/post.service";
 import {Like} from "../model/likeModel"
 import { Comment } from "../model/commentModel";
+import { Notification } from "../model/notificationModel";
 async function findTarget(id: string) {
   if (!mongoose.isValidObjectId(id)) throw new AppError(400, "Invalid user id");
   const User = await user.findById(id);
@@ -135,12 +136,12 @@ export async function deleteUser(req: Request, res: Response) {
   await Otp.deleteMany({ user: targetUser.id });
 
   await Bookmark.deleteMany({ user: targetUser.id });
-
+  await Notification.deleteMany({ $or: [{ recipient: targetUser.id }, { actor: targetUser.id }] });
   // Best effort, same pattern as removeAvatar
   deleteAsset(avatarPublicId(targetUser.id)).catch((err) =>
     console.error("Failed to delete avatar asset:", err)
   );
-  const posts = await Post.find({ author: targetUser._id });
+  const posts = await Post.find({ author: targetUser.id });
   await removePosts(posts);
   // TODO (Days 8-10): also delete this user's posts, likes and comments
   const likes = await Like.find({ user: targetUser.id }).select("post");
@@ -157,7 +158,7 @@ export async function deleteUser(req: Request, res: Response) {
   }
   // Remove this user's comments on other posts, and fix those posts' counters
   const perPost = await Comment.aggregate<{ _id: mongoose.Types.ObjectId; count: number }>([
-    { $match: { author: targetUser._id } },
+    { $match: { author: targetUser.id } },
     { $group: { _id: "$post", count: { $sum: 1 } } },
   ]);
   if (perPost.length > 0) {
@@ -169,7 +170,7 @@ export async function deleteUser(req: Request, res: Response) {
         },
       }))
     );
-    await Comment.deleteMany({ author: targetUser._id });
+    await Comment.deleteMany({ author: targetUser.id });
   }
   res.json({ message: "User deleted" });
 }

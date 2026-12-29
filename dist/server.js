@@ -26,6 +26,7 @@ const share_routes_1 = __importDefault(require("./router/share.routes"));
 const like_routes_1 = __importDefault(require("./router/like.routes"));
 const comment_routes_1 = __importDefault(require("./router/comment.routes"));
 const rateLimiter_1 = require("./middleware/rateLimiter");
+const notification_routes_1 = __importDefault(require("./router/notification.routes"));
 dotenv_1.default.config();
 const app = (0, express_1.default)();
 app.set("trust proxy", 1);
@@ -41,6 +42,7 @@ app.use("/api/posts", post_routes_1.default);
 app.use("/api/share", share_routes_1.default);
 app.use("/api/like", like_routes_1.default);
 app.use("/api/comments", comment_routes_1.default);
+app.use("/api/notifications", notification_routes_1.default);
 app.use(errorHandler_1.errorHandler);
 app.get("/health", (req, res) => {
     res.status(200).json({ message: "Server is running fine" });

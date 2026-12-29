@@ -29,3 +29,4 @@ router.patch("/users/:id/role", validate(updateRoleSchema), updateRole);
 router.delete("/users/deleteUser/:id", deleteUser);
 
 export default router;
+

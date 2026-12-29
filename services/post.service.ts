@@ -9,6 +9,7 @@ import { Bookmark } from "../model/bookMark";
 import {Like } from "../model/likeModel"
 import { Comment } from "../model/commentModel";
 import { Types } from "mongoose";
+import { Notification } from "../model/notificationModel";
 export type PostMedia = {
   url: string;
   publicId: string;
@@ -227,6 +228,7 @@ export async function removePosts(posts: PostDoc[]) {
   await Bookmark.deleteMany({ post: { $in: ids } });
   await Like.deleteMany({ post: { $in: ids } });
   await Comment.deleteMany({ post: { $in: ids } });
+    await Notification.deleteMany({ post: { $in: ids } });
   // Cloudinary cleanup is best effort and doesn't block the response.
   // deletePostMedia uses allSettled, so it never throws.
   const media = posts.flatMap((p) => p.media.map((m) => ({ publicId: m.publicId, type: m.type })));

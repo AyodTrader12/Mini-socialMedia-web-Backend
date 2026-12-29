@@ -26,6 +26,7 @@ const userModel_1 = require("../model/userModel");
 const bookMark_1 = require("../model/bookMark");
 const likeModel_1 = require("../model/likeModel");
 const commentModel_1 = require("../model/commentModel");
+const notificationModel_1 = require("../model/notificationModel");
 // export async function uploadPostMedia(files: Express.Multer.File[]): Promise<PostMedia[]> {
 //   if (files.length === 0) return [];
 //   // ...rest unchanged
@@ -203,6 +204,7 @@ function removePosts(posts) {
         yield bookMark_1.Bookmark.deleteMany({ post: { $in: ids } });
         yield likeModel_1.Like.deleteMany({ post: { $in: ids } });
         yield commentModel_1.Comment.deleteMany({ post: { $in: ids } });
+        yield notificationModel_1.Notification.deleteMany({ post: { $in: ids } });
         // Cloudinary cleanup is best effort and doesn't block the response.
         // deletePostMedia uses allSettled, so it never throws.
         const media = posts.flatMap((p) => p.media.map((m) => ({ publicId: m.publicId, type: m.type })));

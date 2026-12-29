@@ -22,6 +22,7 @@ const AppError_1 = require("../config/AppError");
 const serializer_1 = require("../utils/serializer");
 const cursor_1 = require("../utils/cursor");
 const commentModel_1 = require("../model/commentModel");
+const notification_service_1 = require("../services/notification.service");
 function parseId(raw, notFoundMessage) {
     const id = String(raw);
     if (!mongoose_1.default.isValidObjectId(id))
@@ -77,6 +78,7 @@ function createComment(req, res) {
             yield comment.deleteOne();
             throw new AppError_1.AppError(404, "Post not found");
         }
+        yield (0, notification_service_1.notifyComment)(post.author, author._id, post._id, comment._id);
         res.status(201).json({
             comment: (0, serializer_1.toComment)(comment, author),
             commentsCount: post.commentsCount,
@@ -97,6 +99,8 @@ function deleteComment(req, res) {
             throw new AppError_1.AppError(403, "You can't delete this comment");
         }
         const result = yield commentModel_1.Comment.deleteOne({ _id: comment._id });
+        if (result.deletedCount)
+            yield (0, notification_service_1.removeCommentNotification)(comment._id);
         // Only decrement if we really removed it, and never go below zero
         let commentsCount = (_a = post === null || post === void 0 ? void 0 : post.commentsCount) !== null && _a !== void 0 ? _a : 0;
         if (result.deletedCount && post) {

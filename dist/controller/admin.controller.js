@@ -32,6 +32,7 @@ const postModel_1 = require("../model/postModel");
 const post_service_1 = require("../services/post.service");
 const likeModel_1 = require("../model/likeModel");
 const commentModel_1 = require("../model/commentModel");
+const notificationModel_1 = require("../model/notificationModel");
 function findTarget(id) {
     return __awaiter(this, void 0, void 0, function* () {
         if (!mongoose_1.default.isValidObjectId(id))
@@ -150,9 +151,10 @@ function deleteUser(req, res) {
         yield targetUser.deleteOne();
         yield otp_1.Otp.deleteMany({ user: targetUser.id });
         yield bookMark_1.Bookmark.deleteMany({ user: targetUser.id });
+        yield notificationModel_1.Notification.deleteMany({ $or: [{ recipient: targetUser.id }, { actor: targetUser.id }] });
         // Best effort, same pattern as removeAvatar
         (0, upload_service_1.deleteAsset)((0, upload_service_1.avatarPublicId)(targetUser.id)).catch((err) => console.error("Failed to delete avatar asset:", err));
-        const posts = yield postModel_1.Post.find({ author: targetUser._id });
+        const posts = yield postModel_1.Post.find({ author: targetUser.id });
         yield (0, post_service_1.removePosts)(posts);
         // TODO (Days 8-10): also delete this user's posts, likes and comments
         const likes = yield likeModel_1.Like.find({ user: targetUser.id }).select("post");
@@ -167,7 +169,7 @@ function deleteUser(req, res) {
         }
         // Remove this user's comments on other posts, and fix those posts' counters
         const perPost = yield commentModel_1.Comment.aggregate([
-            { $match: { author: targetUser._id } },
+            { $match: { author: targetUser.id } },
             { $group: { _id: "$post", count: { $sum: 1 } } },
         ]);
         if (perPost.length > 0) {
@@ -177,7 +179,7 @@ function deleteUser(req, res) {
                     update: { $inc: { commentsCount: -p.count } },
                 },
             })));
-            yield commentModel_1.Comment.deleteMany({ author: targetUser._id });
+            yield commentModel_1.Comment.deleteMany({ author: targetUser.id });
         }
         res.json({ message: "User deleted" });
     });

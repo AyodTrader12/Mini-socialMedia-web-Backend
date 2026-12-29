@@ -13,6 +13,8 @@ import shareRoutes from "./router/share.routes"
 import likeRoutes from "./router/like.routes"
 import commentRoutes from "./router/comment.routes"
 import { apiLimiter } from "./middleware/rateLimiter";
+import notificationRoutes from "./router/notification.routes";
+
 env.config()
 
 const app:Application = express();
@@ -31,6 +33,7 @@ app.use("/api/posts",postRoutes)
 app.use("/api/share",shareRoutes)
 app.use("/api/like",likeRoutes)
 app.use("/api/comments",commentRoutes)
+app.use("/api/notifications", notificationRoutes)
 app.use(errorHandler)
 
 app.get("/health",(req:Request,res:Response)=> {

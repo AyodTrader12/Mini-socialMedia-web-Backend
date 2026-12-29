@@ -18,6 +18,7 @@ const mongoose_1 = __importDefault(require("mongoose"));
 const postModel_1 = require("../model/postModel");
 const likeModel_1 = require("../model/likeModel");
 const AppError_1 = require("../config/AppError");
+const notification_service_1 = require("../services/notification.service");
 function parsePostId(raw) {
     const id = String(raw);
     if (!mongoose_1.default.isValidObjectId(id))
@@ -47,6 +48,8 @@ function likePost(req, res) {
             yield likeModel_1.Like.deleteOne({ user: req.userId, post: postId });
             throw new AppError_1.AppError(404, "Post not found");
         }
+        if (created)
+            yield (0, notification_service_1.notifyLike)(post.author, req.userId, post._id);
         res.json({ liked: true, likesCount: post.likesCount });
     });
 }
@@ -55,6 +58,8 @@ function unlikePost(req, res) {
         var _a, _b;
         const postId = parsePostId(req.params.id);
         const result = yield likeModel_1.Like.deleteOne({ user: req.userId, post: postId });
+        if (result.deletedCount)
+            yield (0, notification_service_1.removeLikeNotification)(req.userId, postId);
         // Only decrement if a like was actually removed, and never go below zero
         const post = (_a = (result.deletedCount
             ? yield postModel_1.Post.findOneAndUpdate({ _id: postId, likesCount: { $gt: 0 } }, { $inc: { likesCount: -1 } }, { new: true })

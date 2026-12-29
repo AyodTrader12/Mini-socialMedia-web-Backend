@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { Post } from "../model/postModel";
 import { Like } from "../model/likeModel";
 import { AppError } from "../config/AppError";
-
+import { notifyLike, removeLikeNotification } from "../services/notification.service";
 function parsePostId(raw: unknown) {
   const id = String(raw);
   if (!mongoose.isValidObjectId(id)) throw new AppError(404, "Post not found");
@@ -33,7 +33,7 @@ export async function likePost(req: Request, res: Response) {
     await Like.deleteOne({ user: req.userId, post: postId });
     throw new AppError(404, "Post not found");
   }
-
+   if (created) await notifyLike(post.author, req.userId!, post._id);
   res.json({ liked: true, likesCount: post.likesCount });
 }
 
@@ -41,7 +41,7 @@ export async function unlikePost(req: Request, res: Response) {
   const postId = parsePostId(req.params.id);
 
   const result = await Like.deleteOne({ user: req.userId, post: postId });
-
+    if (result.deletedCount) await removeLikeNotification(req.userId!, postId);
   // Only decrement if a like was actually removed, and never go below zero
   const post =
     (result.deletedCount
