@@ -1,6 +1,9 @@
 import { env } from "../config/env";
 import { AppError } from "../config/AppError";
 
+
+
+export type Mail = { subject: string; text: string; html: string }; 
 /** Turns `Mini Social <me@mail.com>` into { name, email } for Brevo. */
 function parseFrom(from: string): { name?: string; email: string } {
   const match = from.match(/^\s*(.*?)\s*<([^>]+)>\s*$/);

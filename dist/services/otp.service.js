@@ -19,22 +19,23 @@ const mail_service_1 = require("./mail.service");
 const env_1 = require("../config/env");
 const AppError_1 = require("../config/AppError");
 const otp_1 = require("../model/otp");
+const emailTemplate_1 = require("../utils/emailTemplate");
 const OTP_TTL_MS = 10 * 60 * 1000; // code valid for 10 minutes
 const RESEND_COOLDOWN_MS = 60 * 1000; // 1 minute between codes
 const MAX_ATTEMPTS = 5;
 const hashCode = (code) => crypto_1.default.createHmac("sha256", env_1.env.JWT_SECRET).update(code).digest("hex");
 // randomInt is cryptographically secure. Math.random() is NOT.
 const generateCode = () => crypto_1.default.randomInt(0, 1000000).toString().padStart(6, "0");
-const EMAIL_COPY = {
-    verify: {
-        subject: "Verify your Mini Social account",
-        intro: "Welcome to Mini Social! Your verification code is:",
-    },
-    reset: {
-        subject: "Reset your Mini Social password",
-        intro: "Use this code to reset your password:",
-    },
-};
+// const EMAIL_COPY: Record<OtpType, { subject: string; intro: string }> = {
+//   verify: {
+//     subject: "Verify your Mini Social account",
+//     intro: "Welcome to Mini Social! Your verification code is:",
+//   },
+//   reset: {
+//     subject: "Reset your Mini Social password",
+//     intro: "Use this code to reset your password:",
+//   },
+// };
 /** Returns true if a code was sent, false if blocked by the cooldown. */
 function sendOtp(user, type) {
     return __awaiter(this, void 0, void 0, function* () {
@@ -49,8 +50,15 @@ function sendOtp(user, type) {
             sentAt: new Date(),
             expiresAt: new Date(Date.now() + OTP_TTL_MS),
         }, { upsert: true });
-        const { subject, intro } = EMAIL_COPY[type];
-        yield (0, mail_service_1.sendEmail)(user.email, subject, `${intro}\n\n${code}\n\nIt expires in 10 minutes. If you didn't request this, ignore this email.`);
+        const mail = (0, emailTemplate_1.codeEmail)(type, code, OTP_TTL_MS / 60000);
+        try {
+            yield (0, mail_service_1.sendEmail)(user.email, mail.subject, mail.text);
+        }
+        catch (err) {
+            // The code was never delivered, so don't make the user wait out the cooldown
+            yield otp_1.Otp.deleteOne({ user: user.id, type });
+            throw err;
+        }
         return true;
     });
 }
