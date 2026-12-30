@@ -10,7 +10,7 @@ dotenv_1.default.config();
 const envSchema = zod_1.default.object({
     NODE_ENV: zod_1.default.enum(["development", "production", "test"]).default("development"),
     PORT: zod_1.default.coerce.number().default(5000),
-    MONGO_URI: zod_1.default.string().min(1, "MONGO_URI is required"),
+    MONGO_LIVE_URI: zod_1.default.string().min(1, "MONGO_LIVE_URI is required"),
     CLIENT_URL: zod_1.default.string().default("http://localhost:5173"),
     JWT_SECRET: zod_1.default.string().min(32, "JWT_SECRET must be at least 32 characters"),
     JWT_EXPIRES_IN_DAYS: zod_1.default.coerce.number().default(7),

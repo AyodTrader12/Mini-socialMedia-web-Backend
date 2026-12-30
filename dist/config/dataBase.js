@@ -18,7 +18,7 @@ const dotenv_1 = __importDefault(require("dotenv"));
 dotenv_1.default.config();
 const connectDB = () => __awaiter(void 0, void 0, void 0, function* () {
     try {
-        const MONGO_DB = process.env.MONGO_URI;
+        const MONGO_DB = process.env.MONGO_LIVE_URI;
         if (!MONGO_DB)
             throw new Error("MongoDB URI is not defined in the environment variables");
         const conn = yield mongoose_1.default.connect(MONGO_DB, {

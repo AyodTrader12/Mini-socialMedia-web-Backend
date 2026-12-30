@@ -3,7 +3,7 @@ import env from "dotenv";
 env.config()
 export const connectDB = async ():Promise<void> => {
   try{
-   const MONGO_DB = process.env.MONGO_URI as string
+   const MONGO_DB = process.env.MONGO_LIVE_URI as string
    if(!MONGO_DB) throw new Error("MongoDB URI is not defined in the environment variables")
 
     const conn = await mongoose.connect(MONGO_DB,{
