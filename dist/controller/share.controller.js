@@ -27,7 +27,8 @@ function notFoundPage(res) {
 }
 function sharePostPage(req, res) {
     return __awaiter(this, void 0, void 0, function* () {
-        var _a, _b;
+        var _a;
+        var _b;
         const id = String(req.params.id);
         if (!mongoose_1.default.isValidObjectId(id))
             return notFoundPage(res);

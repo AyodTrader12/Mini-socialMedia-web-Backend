@@ -43,7 +43,8 @@ function serialize(rows) {
         const postMap = new Map(posts.map((p) => [p.id, p]));
         const commentMap = new Map(comments.map((c) => [c.id, c]));
         return rows.flatMap((n) => {
-            var _a, _b, _c;
+            var _a, _b;
+            var _c;
             const actor = actorMap.get(n.actor.toString());
             const post = postMap.get(n.post.toString());
             if (!actor || !post)
@@ -55,8 +56,8 @@ function serialize(rows) {
                     actor: (0, serializer_1.toPostAuthor)(actor),
                     postId: n.post,
                     postPreview: snippet(post.caption, 80),
-                    mediaType: (_b = (_a = post.media[0]) === null || _a === void 0 ? void 0 : _a.type) !== null && _b !== void 0 ? _b : null,
-                    commentText: n.comment ? snippet((_c = commentMap.get(n.comment.toString())) === null || _c === void 0 ? void 0 : _c.text, 120) : null,
+                    mediaType: (_c = (_a = post.media[0]) === null || _a === void 0 ? void 0 : _a.type) !== null && _c !== void 0 ? _c : null,
+                    commentText: n.comment ? snippet((_b = commentMap.get(n.comment.toString())) === null || _b === void 0 ? void 0 : _b.text, 120) : null,
                     read: n.read,
                     createdAt: n.createdAt,
                 },
