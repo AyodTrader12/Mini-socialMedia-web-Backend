@@ -1,8 +1,8 @@
 # Mini Social API
 
-The backend for a small social media app. Users can post text, images or a video, like, comment, save posts and share them. Admins can manage users.
+The backend for a small social media app. Users can post text, images or a video, like, comment, save posts, share them and get notified about likes and comments. Admins can manage users.
 
-Built with **Node.js, Express 5, TypeScript, MongoDB (Mongoose) and Cloudinary**.
+Built with **Node.js, Express 5, TypeScript, MongoDB (Mongoose), Cloudinary and Brevo (email)**.
 
 ---
 
@@ -21,6 +21,7 @@ Built with **Node.js, Express 5, TypeScript, MongoDB (Mongoose) and Cloudinary**
    - [Likes](#likes)
    - [Bookmarks](#bookmarks)
    - [Comments](#comments)
+   - [Notifications](#notifications)
    - [Sharing](#sharing)
    - [Admin](#admin)
 8. [Data shapes](#data-shapes)
@@ -39,6 +40,8 @@ Built with **Node.js, Express 5, TypeScript, MongoDB (Mongoose) and Cloudinary**
 - **Posts:** text only, up to 10 images, or one video, with edit (caption only) and delete
 - **Feed** with cursor-based infinite scroll
 - **Likes, comments and bookmarks** (saved posts)
+- **Notifications** when someone likes or comments on your post (the client polls for them)
+- **Branded HTML emails** for verification and password-reset codes, sent through Brevo
 - **Public share links** that open for people without an account, with link previews for WhatsApp, X and others
 - **Admin side:** statistics, user list, verify, suspend, promote and delete users
 - **Rate limiting**, request validation and a central error handler
@@ -47,7 +50,7 @@ Built with **Node.js, Express 5, TypeScript, MongoDB (Mongoose) and Cloudinary**
 
 ## Quick start
 
-**You need:** Node.js 20+, a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster, a free [Cloudinary](https://cloudinary.com) account and a [Google OAuth Client ID](https://console.cloud.google.com/apis/credentials) (Web application type).
+**You need:** Node.js 20+, a free [MongoDB Atlas](https://www.mongodb.com/atlas) cluster, a free [Cloudinary](https://cloudinary.com) account and a [Google OAuth Client ID](https://console.cloud.google.com/apis/credentials) (Web application type). A free [Brevo](https://www.brevo.com) account is only needed once you want real emails (production).
 
 ```bash
 git clone <your-repo-url>
@@ -66,7 +69,8 @@ curl http://localhost:5000/health
 
 **Development tips**
 
-- Without SMTP settings, emails are **printed in the terminal** instead of sent. Copy verification and reset codes from there.
+- Without `BREVO_API_KEY`, emails are **printed in the terminal** instead of sent. Copy verification and reset codes from there.
+- `npm run email-preview` writes the email designs to `.email-preview/` so you can open them in a browser.
 - `npm run seed` fills the database with 20 demo users and 100 posts so you have something to scroll.
 - Create your first admin with `npm run make-admin -- you@example.com` (register that account first).
 
@@ -88,14 +92,13 @@ The app validates these on startup and refuses to run if one is missing or inval
 | `CLOUDINARY_API_KEY` | **Yes** | From your Cloudinary dashboard |
 | `CLOUDINARY_API_SECRET` | **Yes** | From your Cloudinary dashboard. Keep it secret |
 | `GOOGLE_CLIENT_ID` | **Yes** | The same Client ID your frontend uses for Google sign-in |
-| `SMTP_HOST` | No | If empty, emails are printed to the terminal. **Required in production** |
-| `SMTP_PORT` | No | Default `587` |
-| `SMTP_USER` | No | SMTP username |
-| `SMTP_PASS` | No | SMTP password |
-| `EMAIL_FROM` | No | Default `Mini Social <no-reply@minisocial.dev>` |
+| `BREVO_API_KEY` | Dev: No. **Production: Yes** | A Brevo **API key** (not an SMTP key). If empty in development, emails are printed to the terminal. The server refuses to start in production without it |
+| `EMAIL_FROM` | No | Sender, as `Name <email>`. Default `Mini Social <no-reply@minisocial.dev>`. In production use an address you've verified as a sender in Brevo |
 | `RATE_LIMIT_DISABLED` | No | Set to `true` only for load testing. Default `false` |
 
 Never commit your `.env` file.
+
+> **Why Brevo's HTTP API and not SMTP?** Free hosting such as Render blocks outgoing SMTP ports (25, 465, 587). Brevo's API goes over HTTPS, so it works everywhere. Brevo's free plan allows 300 emails per day and adds a small "Sent with Brevo" footer.
 
 ---
 
@@ -108,6 +111,7 @@ Never commit your `.env` file.
 | `npm start` | Run the compiled app (production) |
 | `npm run seed` | Create 20 demo users, 100 posts, likes, comments and bookmarks. Demo logins: `seed1@example.com` to `seed20@example.com`, password `password123`. Refuses to run in production |
 | `npm run make-admin -- <email>` | Make an existing user an admin |
+| `npm run email-preview` | Write the verification and reset emails to `.email-preview/*.html` to look at in a browser |
 | `npm run recount` | Rebuild every post's `likesCount` and `commentsCount` from the real data (use it if the counters ever drift) |
 
 ---
@@ -117,15 +121,15 @@ Never commit your `.env` file.
 ```
 server/src/
 ├── config/        env (validated settings), db, cloudinary, limits (shared size and length limits)
-├── controllers/   auth, user, admin, post, like, bookmark, comment, share
+├── controllers/   auth, user, admin, post, like, bookmark, comment, share, notification
 ├── middleware/    authenticate, optionalAuth, requireVerified, requireAdmin,
 │                  validate, upload (multer), rateLimit, errorHandler
-├── models/        User, Otp, Post, Like, Bookmark, Comment
-├── routes/        auth, user, admin, post, comment, share
-├── scripts/       makeAdmin, seed, recount
-├── services/      otp, upload (Cloudinary), post, google
+├── models/        User, Otp, Post, Like, Bookmark, Comment, Notification
+├── routes/        auth, user, admin, post, comment, notification, share
+├── scripts/       makeAdmin, seed, recount, previewEmail
+├── services/      otp, upload (Cloudinary), post, google, notification
 ├── types/         express.d.ts (adds req.userId and req.userRole)
-├── utils/         AppError, jwt, mailer, serializers, cursor, escapeRegex, escapeHtml
+├── utils/         AppError, jwt, mailer (Brevo), emailTemplates, serializers, cursor, escapeRegex, escapeHtml
 ├── validators/    Zod schemas for auth, user, admin, post, comment
 ├── app.ts         builds the Express app (middleware and routes)
 └── server.ts      connects to the database, then starts listening
@@ -332,6 +336,43 @@ A comment can be deleted by **its author, the author of the post it's on, or an 
 
 ---
 
+### Notifications
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| GET | `/notifications?limit=&cursor=` | Login | Your notifications, newest first (`limit` max 30) |
+| GET | `/notifications/unread-count` | Login | `{ "count": 3 }`, for the bell badge |
+| PATCH | `/notifications/:id/read` | Login | Mark one notification as read |
+| PATCH | `/notifications/read-all` | Login | Mark all of them as read |
+
+You get a notification when someone **likes** or **comments on** your post. You never get one for your own actions. Details:
+
+- **One per person per post for likes.** Liking, unliking and liking again doesn't create duplicates, and unliking removes the notification.
+- **Deleting a comment removes its notification.** Deleting a post (or a user) removes the notifications that point to it.
+- Notifications **expire automatically after 60 days**.
+- A failure while creating a notification never breaks the like or comment that caused it.
+- There are no live pushes. The client **polls** the unread count (the web app does it every 30 seconds and when the tab regains focus). This keeps the server simple and works on hosts that put idle servers to sleep.
+
+```json
+{
+  "notifications": [
+    {
+      "id": "...",
+      "type": "like",
+      "actor": { "id": "...", "username": "bob", "fullName": "Bob", "avatar": null },
+      "post": { "id": "...", "caption": "Hello world" },
+      "read": false,
+      "createdAt": "..."
+    }
+  ],
+  "nextCursor": null
+}
+```
+
+`type` is `"like"` or `"comment"`. The exact post fields may differ slightly; check `toNotification` in the serializers.
+
+---
+
 ### Sharing
 
 | Method | Path | Access | Description |
@@ -357,7 +398,7 @@ Every route here requires the **Admin** level. The first admin is created from t
 | PATCH | `/admin/users/:id/suspend` | | Suspend a user (takes effect immediately) |
 | PATCH | `/admin/users/:id/unsuspend` | | Lift a suspension |
 | PATCH | `/admin/users/:id/role` | `role` (`user` or `admin`) | Promote or demote |
-| DELETE | `/admin/users/:id` | | Delete a user and all their posts, files, likes, comments and bookmarks |
+| DELETE | `/admin/users/:id` | | Delete a user and all their posts, files, likes, comments, bookmarks and notifications |
 
 **Safety rules**
 
@@ -461,7 +502,7 @@ Validation errors also include `details`:
 | `409` | Conflict, such as an email or username already in use |
 | `413` | File too large |
 | `429` | Too many requests. Wait and try again |
-| `502` | The upload service (Cloudinary) failed. Try again |
+| `502` | An outside service failed (Cloudinary uploads, or Brevo sending an email). Try again |
 | `500` | Unexpected server error (details are logged, never sent to the client) |
 
 A `401` on a request that carried a token, or a `403` with the message `This account has been suspended`, means the session is over and the client should log the user out. A wrong password on the login endpoint is a `401` too, but without a token.
@@ -471,7 +512,8 @@ A `401` on a request that carried a token, or a `403` with the message `This acc
 ## Security notes
 
 - **Passwords** are hashed with bcrypt (cost 12). Login runs a comparison even for unknown emails, so response time doesn't reveal which emails exist.
-- **Verification codes** are random 6-digit numbers, stored only as an HMAC hash, limited to 5 attempts, and expire after 10 minutes.
+- **Verification codes** are random 6-digit numbers, stored only as an HMAC hash, limited to 5 attempts, and expire after 10 minutes. If the email can't be sent, the code is discarded so the user isn't stuck in the 60-second cooldown.
+- **Emails** are built from a template where every dynamic value is HTML-escaped. The Brevo key lives only in the environment.
 - **Google sign-in** verifies the token's signature and that it was issued for this app. Accounts are only linked by email when Google confirms the email is verified. If the existing account was never verified, its password is removed during linking, which prevents account pre-hijacking.
 - **Validation:** every request body is checked with Zod, and unknown fields are stripped, which prevents mass-assignment (nobody can send `"role":"admin"`).
 - **Uploads** are validated by type and size, and Cloudinary independently rejects files that aren't real images or videos.
@@ -488,7 +530,9 @@ These are deliberate trade-offs for a small project, and good first improvements
 - **Uploads pass through the server's memory.** Strict size limits keep this safe for small deployments. Letting the browser upload straight to Cloudinary with a signed request would remove the load.
 - **Like and comment counters are stored on the post** for fast feeds. They're updated in a separate step from the like or comment itself, so a crash between the two could drift a count by one. `npm run recount` repairs it.
 - **Tokens last 7 days** and can't be revoked individually (there are no refresh tokens). Suspending or deleting a user does take effect immediately, because the database is checked on every request.
-- **Not built yet:** Microsoft and Apple sign-in, follow/unfollow, notifications, and comment editing.
+- **Notifications are polled, not pushed.** There can be up to ~30 seconds of delay. WebSockets or Server-Sent Events would make them instant but need extra infrastructure when running several instances.
+- **Free hosting sleeps.** On Render's free plan the first request after 15 idle minutes takes about a minute while the server wakes up.
+- **Not built yet:** Microsoft and Apple sign-in, follow/unfollow, grouped notifications ("Bob and 3 others liked..."), and comment editing.
 
 ---
 
