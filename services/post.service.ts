@@ -10,6 +10,7 @@ import {Like } from "../model/likeModel"
 import { Comment } from "../model/commentModel";
 import { Types } from "mongoose";
 import { Notification } from "../model/notificationModel";
+
 export type PostMedia = {
   url: string;
   publicId: string;
@@ -93,7 +94,7 @@ export async function uploadPostMedia(files: Express.Multer.File[]): Promise<Pos
 
 
 export async function deletePostMedia(media: Pick<PostMedia, "publicId" | "type">[]) {
-  await Promise.allSettled(media.map((m) => deleteAsset(m.publicId, m.type)));
+  await Promise.allSettled(media.map((m:any) => deleteAsset(m.publicId, m.type)));
 }
 
 
@@ -124,7 +125,7 @@ async function getLikedIds(viewerId: string | undefined, postIds: Types.ObjectId
 export async function serializePosts(docs: PostDoc[], viewerId?: string) {
   if (docs.length === 0) return [];
 
-  const authorIds = [...new Set(docs.map((p) => p.author.toString()))];
+  const authorIds = [...new Set(docs.map((p:any) => p.author.toString()))];
   const postIds = docs.map((p) => p._id);
 
   const [authors, bookmarked, liked] = await Promise.all([
@@ -133,7 +134,7 @@ export async function serializePosts(docs: PostDoc[], viewerId?: string) {
     getLikedIds(viewerId, postIds),
   ]);
 
-  const authorMap = new Map(authors.map((a) => [a.id, a]));
+  const authorMap = new Map(authors.map((a:any) => [a.id, a]));
 
   return docs.flatMap((post) => {
     const author = authorMap.get(post.author.toString());
@@ -203,7 +204,7 @@ export async function getSavedPostsPage(opts: {
   const page = hasMore ? rows.slice(0, limit) : rows;
 
   const posts = await Post.find({ _id: { $in: page.map((r) => r.post) } });
-  const postMap = new Map(posts.map((p) => [p.id, p]));
+  const postMap = new Map(posts.map((p:any) => [p.id, p]));
 
   // Keep the order you saved them in, and skip posts that no longer exist
   const ordered = page.flatMap((row) => {
@@ -222,7 +223,7 @@ export async function getSavedPostsPage(opts: {
 export async function removePosts(posts: PostDoc[]) {
   if (posts.length === 0) return;
 
-  const ids = posts.map((p) => p._id);
+  const ids = posts.map((p:any) => p._id);
 
   await Post.deleteMany({ _id: { $in: ids } });
   await Bookmark.deleteMany({ post: { $in: ids } });
@@ -231,6 +232,6 @@ export async function removePosts(posts: PostDoc[]) {
     await Notification.deleteMany({ post: { $in: ids } });
   // Cloudinary cleanup is best effort and doesn't block the response.
   // deletePostMedia uses allSettled, so it never throws.
-  const media = posts.flatMap((p) => p.media.map((m) => ({ publicId: m.publicId, type: m.type })));
+  const media = posts.flatMap((p) => p.media.map((m:any) => ({ publicId: m.publicId, type: m.type })));
   void deletePostMedia(media);
 }
